@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Shift Stopwatch & Salary Tracker</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --green: #22c55e;
+      --green-hover: #16a34a;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --red-hover: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Stopwatch Card */
+    .stopwatch-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 18px;
+      margin-bottom: 18px;
+      text-align: center;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .stopwatch-card.running {
+      border-color: var(--green);
+      box-shadow: 0 0 24px rgba(34, 197, 94, 0.12);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.15);
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .stopwatch-card.running .status-pill {
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--green);
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .stopwatch-card.running .pulse-dot {
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.85); }
+    }
+
+    .timer-display {
+      font-size: 2.8rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 1px;
+      margin: 4px 0;
+    }
+
+    .live-meta {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 18px;
+      min-height: 22px;
+    }
+
+    .live-meta strong {
+      color: var(--text);
+    }
+
+    .stopwatch-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn-punch {
+      padding: 14px 32px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    .btn-punch-in {
+      background: var(--green);
+      color: #052e16;
+    }
+
+    .btn-punch-in:hover {
+      background: var(--green-hover);
+      color: #fff;
+    }
+
+    .btn-punch-out {
+      background: var(--red);
+      color: #fff;
+    }
+
+    .btn-punch-out:hover {
+      background: var(--red-hover);
+    }
+
+    .btn-cancel-timer {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 14px 18px;
+      font-size: 0.9rem;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .btn-cancel-timer:hover {
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    /* Quick Leaves & Manual Entry Bar */
+    .quick-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+    }
+
+    .quick-buttons {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    details.manual-drawer {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+    }
+
+    details.manual-drawer summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: var(--accent);
+      user-select: none;
+    }
+
+    .entry-form {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group label {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    /* Settings & Summary */
+    .settings-bar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--card);
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+      align-items: center;
+    }
+
+    .settings-bar label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .settings-bar input {
+      width: 100px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .stat-card .label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-card .value {
+      font-size: 1.3rem;
+      font-weight: 700;
+    }
+
+    .stat-card.highlight {
+      border-color: var(--green);
+      background: rgba(34, 197, 94, 0.08);
+    }
+
+    .stat-card.highlight .value {
+      color: var(--green);
+    }
+
+    input, select, button {
+      padding: 9px 12px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      padding: 8px 12px;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+    }
+
+    .btn-pdf {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      font-size: 0.85rem;
+      padding: 8px 14px;
+    }
+
+    .btn-pdf:hover {
+      background: var(--accent-hover);
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: transparent;
+      border: 1px solid var(--red);
+      color: var(--red);
+      padding: 4px 8px;
+      font-size: 0.8rem;
+    }
+
+    .btn-danger:hover {
+      background: var(--red);
+      color: #fff;
+    }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      background: rgba(15, 23, 42, 0.4);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tfoot td {
+      background: rgba(15, 23, 42, 0.6);
+      font-weight: 700;
+      border-top: 2px solid var(--border);
+    }
+
+    .badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .badge-work { background: rgba(56, 189, 248, 0.15); color: var(--accent); }
+    .badge-paid { background: rgba(34, 197, 94, 0.15); color: var(--green); }
+    .badge-unpaid { background: rgba(239, 68, 68, 0.15); color: var(--red); }
+
+    .ot-text { color: var(--amber); font-weight: 600; }
+    .empty-state {
+      text-align: center;
+      padding: 28px;
+      color: var(--muted);
+    }
+
+    /* Print-Only Header & Breakdown */
+    .print-only {
+      display: none;
+    }
+
+    /* PDF / Print Styling */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 14mm;
+      }
+
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        max-width: 100% !important;
+      }
+
+      header,
+      .stopwatch-card,
+      .quick-bar,
+      .manual-drawer,
+      .settings-bar,
+      .no-print {
+        display: none !important;
+      }
+
+      .print-only {
+        display: block !important;
+      }
+
+      .print-header {
+        border-bottom: 2px solid #0f172a;
+        padding-bottom: 10px;
+        margin-bottom: 16px;
+        display: flex !important;
+        justify-content: space-between;
+        align-items: flex-end;
+      }
+
+      .print-header h2 {
+        font-size: 1.4rem;
+        color: #0f172a;
+      }
+
+      .print-header p {
+        font-size: 0.85rem;
+        color: #475569;
+        margin-top: 2px;
+      }
+
+      .print-rates {
+        font-size: 0.82rem;
+        color: #334155;
+        text-align: right;
+        line-height: 1.4;
+      }
+
+      .summary-grid {
+        grid-template-columns: repeat(4, 1fr) !important;
+        gap: 10px !important;
+        margin-bottom: 16px !important;
+      }
+
+      .stat-card {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+        padding: 10px 12px !important;
+        border-radius: 6px !important;
+      }
+
+      .stat-card .label {
+        color: #475569 !important;
+        font-size: 0.75rem !important;
+      }
+
+      .stat-card .value {
+        color: #0f172a !important;
+        font-size: 1.1rem !important;
+      }
+
+      .stat-card.highlight {
+        background: #f0fdf4 !important;
+        border-color: #16a34a !important;
+      }
+
+      .stat-card.highlight .value {
+        color: #15803d !important;
+      }
+
+      .table-wrap {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 6px !important;
+        overflow: visible !important;
+      }
+
+      table {
+        font-size: 0.8rem !important;
+      }
+
+      th {
+        background: #f1f5f9 !important;
+        color: #0f172a !important;
+        border-bottom: 1.5px solid #94a3b8 !important;
+        padding: 7px 10px !important;
+      }
+
+      td {
+        color: #1e293b !important;
+        border-bottom: 1px solid #e2e8f0 !important;
+        padding: 6px 10px !important;
+      }
+
+      tfoot td {
+        background: #f1f5f9 !important;
+        color: #0f172a !important;
+        border-top: 2px solid #0f172a !important;
+        padding: 9px 10px !important;
+      }
+
+      .badge {
+        border: 1px solid #cbd5e1 !important;
+        background: transparent !important;
+        color: #0f172a !important;
+        padding: 1px 6px !important;
+      }
+
+      .ot-text {
+        color: #b45309 !important;
+      }
+
+      .print-breakdown {
+        margin-top: 16px;
+        padding: 12px 14px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: #f8fafc;
+        font-size: 0.82rem;
+        color: #334155;
+        page-break-inside: avoid;
+      }
+
+      .print-breakdown h3 {
+        font-size: 0.9rem;
+        color: #0f172a;
+        margin-bottom: 6px;
+      }
+
+      .print-breakdown-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 3px 0;
+        border-bottom: 1px dashed #cbd5e1;
+      }
+
+      .print-breakdown-row:last-child {
+        border-bottom: none;
+        font-weight: 700;
+        color: #0f172a;
+        padding-top: 6px;
+        font-size: 0.92rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Print-Only Statement Header -->
+  <div class="print-only print-header">
+    <div>
+      <h2>TIMESHEET & SALARY STATEMENT</h2>
+      <p id="printGeneratedDate">Generated on: —</p>
+    </div>
+    <div class="print-rates" id="printRatesSummary"></div>
+  </div>
+
+  <!-- App Header -->
+  <header>
+    <h1>Shift Stopwatch & Salary Tracker</h1>
+    <div class="header-actions">
+      <button class="btn-pdf" onclick="exportPDF()">📄 Export PDF Statement</button>
+      <button class="btn-secondary" onclick="exportCSV()">Export CSV</button>
+      <button class="btn-secondary" onclick="loadSampleLogs()">Load Days 2–32 Log</button>
+      <button class="btn-secondary" style="color:var(--red);" onclick="clearAll()">Clear All</button>
+    </div>
+  </header>
+
+  <!-- Live Stopwatch Section -->
+  <div class="stopwatch-card" id="stopwatchCard">
+    <div class="status-pill">
+      <span class="pulse-dot"></span>
+      <span id="statusText">OFF SHIFT</span>
+    </div>
+    <div class="timer-display" id="timerDisplay">00:00:00</div>
+    <div class="live-meta" id="liveMeta">Tap "Punch In" when your shift starts</div>
+    <div class="stopwatch-actions" id="stopwatchActions">
+      <button class="btn-punch btn-punch-in" onclick="punchIn()">▶ Punch In</button>
+    </div>
+  </div>
+
+  <!-- Quick Leave Buttons -->
+  <div class="quick-bar">
+    <span style="font-size:0.88rem; color:var(--muted);">Quick Log Today:</span>
+    <div class="quick-buttons">
+      <button class="btn-secondary" style="border-color:var(--green); color:var(--green);" onclick="quickLeave('paid_leave')">+ Paid Leave (₹<span id="quickPaidAmt">466</span>)</button>
+      <button class="btn-secondary" style="border-color:var(--red); color:var(--red);" onclick="quickLeave('unpaid_leave')">+ Unpaid Leave (₹0)</button>
+    </div>
+  </div>
+
+  <!-- Collapsible Manual Entry -->
+  <details class="manual-drawer">
+    <summary>+ Manual Entry (Add past shift or missed punch)</summary>
+    <form class="entry-form" onsubmit="addManualEntry(event)">
+      <div class="form-group">
+        <label for="entryDate">Date / Label</label>
+        <input type="text" id="entryDate" placeholder="YYYY-MM-DD or Day #" required />
+      </div>
+      <div class="form-group">
+        <label for="entryType">Type</label>
+        <select id="entryType" onchange="toggleTimeInputs()">
+          <option value="work">Work Shift</option>
+          <option value="paid_leave">Paid Leave</option>
+          <option value="unpaid_leave">Unpaid Leave</option>
+        </select>
+      </div>
+      <div class="form-group" id="inGroup">
+        <label for="inTime">IN Time</label>
+        <input type="time" id="inTime" value="17:30" required />
+      </div>
+      <div class="form-group" id="outGroup">
+        <label for="outTime">OUT Time</label>
+        <input type="time" id="outTime" value="01:50" required />
+      </div>
+      <button type="submit" class="btn-primary">Save Entry</button>
+    </form>
+  </details>
+
+  <!-- Summary Cards -->
+  <div class="summary-grid">
+    <div class="stat-card">
+      <div class="label">Total Hours Worked</div>
+      <div class="value" id="totalHours">0h 00m</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Overtime (>9h/day)</div>
+      <div class="value" id="totalOT" style="color:var(--amber);">0h 00m</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Leaves (Paid / Unpaid)</div>
+      <div class="value" id="leaveCount">0 / 0</div>
+    </div>
+    <div class="stat-card highlight">
+      <div class="label">Total Payable Salary</div>
+      <div class="value" id="totalSalary">₹0.00</div>
+    </div>
+  </div>
+
+  <!-- Pay Rate Settings -->
+  <div class="settings-bar">
+    <label>
+      Daily Rate (₹)
+      <input type="number" id="dailyRate" value="466" step="1" onchange="saveSettings()" />
+    </label>
+    <label>
+      Shift Hours / Day
+      <input type="number" id="stdHours" value="9" step="0.5" onchange="saveSettings()" />
+    </label>
+    <label>
+      OT Multiplier
+      <input type="number" id="otMult" value="1.5" step="0.1" onchange="saveSettings()" />
+    </label>
+    <div style="font-size:0.85rem; color:var(--muted); margin-left:auto;">
+      Hourly: <strong id="hourlyDisplay" style="color:var(--text);">₹51.78</strong> |
+      OT Rate: <strong id="otRateDisplay" style="color:var(--amber);">₹77.67</strong>
+    </div>
+  </div>
+
+  <!-- Log Table -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date / Day</th>
+          <th>Type</th>
+          <th>IN</th>
+          <th>OUT</th>
+          <th>Duration</th>
+          <th>Regular</th>
+          <th>OT (1.5x)</th>
+          <th>Pay (₹)</th>
+          <th class="no-print">Action</th>
+        </tr>
+      </thead>
+      <tbody id="logBody"></tbody>
+      <tfoot id="logFoot"></tfoot>
+    </table>
+  </div>
+
+  <!-- Print-Only Salary Calculation Breakdown -->
+  <div class="print-only print-breakdown" id="printBreakdown"></div>
+
+  <script>
+    const STORAGE_KEY = 'shift_tracker_entries_v1';
+    const SETTINGS_KEY = 'shift_tracker_settings_v1';
+    const ACTIVE_SHIFT_KEY = 'shift_tracker_active_v1';
+
+    let entries = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    let settings = JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {
+      dailyRate: 466,
+      stdHours: 9,
+      otMult: 1.5
+    };
+    let activeShift = JSON.parse(localStorage.getItem(ACTIVE_SHIFT_KEY)) || null;
+    let timerInterval = null;
+
+    document.getElementById('dailyRate').value = settings.dailyRate;
+    document.getElementById('stdHours').value = settings.stdHours;
+    document.getElementById('otMult').value = settings.otMult;
+    document.getElementById('entryDate').value = getTodayLocalDate();
+
+    function getTodayLocalDate(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getHHMM(dateObj) {
+      const h = String(dateObj.getHours()).padStart(2, '0');
+      const m = String(dateObj.getMinutes()).padStart(2, '0');
+      return `${h}:${m}`;
+    }
+
+    function saveSettings() {
+      settings.dailyRate = parseFloat(document.getElementById('dailyRate').value) || 466;
+      settings.stdHours = parseFloat(document.getElementById('stdHours').value) || 9;
+      settings.otMult = parseFloat(document.getElementById('otMult').value) || 1.5;
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+      render();
+      updateStopwatchUI();
+    }
+
+    function punchIn() {
+      if (activeShift) return;
+      const now = new Date();
+      activeShift = {
+        startTimestamp: now.getTime(),
+        date: getTodayLocalDate(now),
+        inTime: getHHMM(now)
+      };
+      localStorage.setItem(ACTIVE_SHIFT_KEY, JSON.stringify(activeShift));
+      startTicker();
+      updateStopwatchUI();
+    }
+
+    function punchOut() {
+      if (!activeShift) return;
+      const now = new Date();
+      const outTime = getHHMM(now);
+
+      entries.push({
+        id: Date.now(),
+        date: activeShift.date,
+        type: 'work',
+        inTime: activeShift.inTime,
+        outTime: outTime
+      });
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+      activeShift = null;
+      localStorage.removeItem(ACTIVE_SHIFT_KEY);
+      stopTicker();
+      updateStopwatchUI();
+      render();
+    }
+
+    function cancelTimer() {
+      if (!confirm('Discard the currently running shift timer without saving?')) return;
+      activeShift = null;
+      localStorage.removeItem(ACTIVE_SHIFT_KEY);
+      stopTicker();
+      updateStopwatchUI();
+    }
+
+    function startTicker() {
+      stopTicker();
+      updateStopwatchUI();
+      timerInterval = setInterval(updateStopwatchUI, 1000);
+    }
+
+    function stopTicker() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function updateStopwatchUI() {
+      const card = document.getElementById('stopwatchCard');
+      const statusText = document.getElementById('statusText');
+      const timerDisplay = document.getElementById('timerDisplay');
+      const liveMeta = document.getElementById('liveMeta');
+      const actions = document.getElementById('stopwatchActions');
+
+      if (!activeShift) {
+        card.classList.remove('running');
+        statusText.textContent = 'OFF SHIFT';
+        timerDisplay.textContent = '00:00:00';
+        liveMeta.textContent = 'Tap "Punch In" when your shift starts';
+        actions.innerHTML = `<button class="btn-punch btn-punch-in" onclick="punchIn()">▶ Punch In</button>`;
+        return;
+      }
+
+      card.classList.add('running');
+      statusText.textContent = 'ON SHIFT (RECORDING)';
+
+      const elapsedMs = Math.max(0, Date.now() - activeShift.startTimestamp);
+      const totalSec = Math.floor(elapsedMs / 1000);
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+
+      timerDisplay.textContent =
+        `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+      const elapsedMins = totalSec / 60;
+      const stdMins = settings.stdHours * 60;
+      const hourlyRate = settings.dailyRate / settings.stdHours;
+      const otRate = hourlyRate * settings.otMult;
+
+      const regMins = Math.min(elapsedMins, stdMins);
+      const otMins = Math.max(0, elapsedMins - stdMins);
+      const liveEarned = (regMins / 60) * hourlyRate + (otMins / 60) * otRate;
+
+      const otBadge = otMins > 0 ? ` • <span style="color:var(--amber);">OT Active (${settings.otMult}x)</span>` : '';
+      liveMeta.innerHTML = `Started at <strong>${format12Hour(activeShift.inTime)}</strong> • Live Pay: <strong style="color:var(--green);">₹${liveEarned.toFixed(2)}</strong>${otBadge}`;
+
+      actions.innerHTML = `
+        <button class="btn-punch btn-punch-out" onclick="punchOut()">⏹ Punch Out & Save</button>
+        <button class="btn-cancel-timer" onclick="cancelTimer()">Discard</button>
+      `;
+    }
+
+    function quickLeave(type) {
+      const today = getTodayLocalDate();
+      entries.push({
+        id: Date.now(),
+        date: today,
+        type: type,
+        inTime: null,
+        outTime: null
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+      render();
+    }
+
+    function toggleTimeInputs() {
+      const type = document.getElementById('entryType').value;
+      const isWork = type === 'work';
+      document.getElementById('inGroup').style.visibility = isWork ? 'visible' : 'hidden';
+      document.getElementById('outGroup').style.visibility = isWork ? 'visible' : 'hidden';
+      document.getElementById('inTime').required = isWork;
+      document.getElementById('outTime').required = isWork;
+    }
+
+    function addManualEntry(e) {
+      e.preventDefault();
+      const date = document.getElementById('entryDate').value.trim();
+      const type = document.getElementById('entryType').value;
+      const inTime = type === 'work' ? document.getElementById('inTime').value : null;
+      const outTime = type === 'work' ? document.getElementById('outTime').value : null;
+
+      entries.push({
+        id: Date.now(),
+        date,
+        type,
+        inTime,
+        outTime
+      });
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+      render();
+    }
+
+    function loadSampleLogs() {
+      if (entries.length > 0 && !confirm('Replace current table entries with your Days 2–32 log + 6 paid leaves?')) {
+        return;
+      }
+
+      const rawShifts = [
+        { date: 'Day 02', type: 'work', inTime: '15:30', outTime: '01:34' },
+        { date: 'Day 03', type: 'work', inTime: '17:10', outTime: '02:15' },
+        { date: 'Day 04', type: 'work', inTime: '18:00', outTime: '01:45' },
+        { date: 'Day 05', type: 'work', inTime: '16:40', outTime: '01:50' },
+        { date: 'Day 06', type: 'work', inTime: '17:30', outTime: '01:50' },
+        { date: 'Day 07', type: 'work', inTime: '17:00', outTime: '01:50' },
+        { date: 'Day 08', type: 'work', inTime: '17:31', outTime: '01:24' },
+        { date: 'Day 09', type: 'work', inTime: '17:10', outTime: '01:34' },
+        { date: 'Day 10', type: 'work', inTime: '17:28', outTime: '02:00' },
+        { date: 'Day 11', type: 'work', inTime: '17:23', outTime: '01:33' },
+        { date: 'Day 12', type: 'work', inTime: '17:32', outTime: '01:22' },
+        { date: 'Day 13', type: 'work', inTime: '17:28', outTime: '01:25' },
+        { date: 'Day 14', type: 'work', inTime: '17:20', outTime: '01:00' },
+        { date: 'Day 15', type: 'work', inTime: '20:41', outTime: '23:31' },
+        { date: 'Day 16', type: 'unpaid_leave', inTime: null, outTime: null },
+        { date: 'Day 17', type: 'unpaid_leave', inTime: null, outTime: null },
+        { date: 'Day 18', type: 'work', inTime: '17:28', outTime: '02:04' },
+        { date: 'Day 19', type: 'work', inTime: '17:20', outTime: '02:01' },
+        { date: 'Day 20', type: 'work', inTime: '17:32', outTime: '02:08' },
+        { date: 'Day 21', type: 'work', inTime: '17:35', outTime: '01:16' },
+        { date: 'Day 22', type: 'work', inTime: '17:40', outTime: '01:30' },
+        { date: 'Day 23', type: 'work', inTime: '17:32', outTime: '03:08' },
+        { date: 'Day 24', type: 'work', inTime: '18:30', outTime: '01:56' },
+        { date: 'Day 25', type: 'work', inTime: '17:25', outTime: '01:29' },
+        { date: 'Day 26', type: 'work', inTime: '17:30', outTime: '01:22' },
+        { date: 'Day 27', type: 'work', inTime: '17:22', outTime: '01:20' },
+        { date: 'Day 28', type: 'work', inTime: '17:30', outTime: '01:49' },
+        { date: 'Day 29', type: 'work', inTime: '16:14', outTime: '01:03' },
+        { date: 'Day 30', type: 'work', inTime: '16:05', outTime: '01:21' },
+        { date: 'Day 31', type: 'work', inTime: '16:30', outTime: '01:11' },
+        { date: 'Day 32', type: 'work', inTime: '16:40', outTime: '01:05' },
+        { date: 'Paid Leave 1', type: 'paid_leave', inTime: null, outTime: null },
+        { date: 'Paid Leave 2', type: 'paid_leave', inTime: null, outTime: null },
+        { date: 'Paid Leave 3', type: 'paid_leave', inTime: null, outTime: null },
+        { date: 'Paid Leave 4', type: 'paid_leave', inTime: null, outTime: null },
+        { date: 'Paid Leave 5', type: 'paid_leave', inTime: null, outTime: null },
+        { date: 'Paid Leave 6', type: 'paid_leave', inTime: null, outTime: null }
+      ];
+
+      entries = rawShifts.map((item, idx) => ({ id: Date.now() + idx, ...item }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+      render();
+    }
+
+    function formatMins(mins) {
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return `${h}h ${String(m).padStart(2, '0')}m`;
+    }
+
+    function format12Hour(time24) {
+      if (!time24) return '—';
+      const [hStr, mStr] = time24.split(':');
+      let h = parseInt(hStr, 10);
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+      return `${h}:${mStr} ${ampm}`;
+    }
+
+    function calcShiftMinutes(inStr, outStr) {
+      const [inH, inM] = inStr.split(':').map(Number);
+      const [outH, outM] = outStr.split(':').map(Number);
+      let start = inH * 60 + inM;
+      let end = outH * 60 + outM;
+      if (end <= start) end += 24 * 60;
+      return end - start;
+    }
+
+    function deleteEntry(id) {
+      entries = entries.filter(item => item.id !== id);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+      render();
+    }
+
+    function clearAll() {
+      if (!confirm('Delete all recorded shifts?')) return;
+      entries = [];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+      render();
+    }
+
+    function render() {
+      const hourlyRate = settings.dailyRate / settings.stdHours;
+      const otRate = hourlyRate * settings.otMult;
+      const stdMins = settings.stdHours * 60;
+
+      document.getElementById('hourlyDisplay').textContent = `₹${hourlyRate.toFixed(2)}`;
+      document.getElementById('otRateDisplay').textContent = `₹${otRate.toFixed(2)}`;
+      document.getElementById('quickPaidAmt').textContent = settings.dailyRate;
+
+      let sumWorkMins = 0;
+      let sumRegMins = 0;
+      let sumOtMins = 0;
+      let paidLeaves = 0;
+      let unpaidLeaves = 0;
+      let totalPay = 0;
+
+      const tbody = document.getElementById('logBody');
+      const tfoot = document.getElementById('logFoot');
+
+      if (entries.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="empty-state">No entries yet. Tap "Punch In" or click "Load Days 2–32 Log" above.</td></tr>`;
+        tfoot.innerHTML = '';
+      } else {
+        tbody.innerHTML = entries.map(item => {
+          let badge = '';
+          let durText = '—';
+          let regText = '—';
+          let otText = '—';
+          let rowPay = 0;
+
+          if (item.type === 'work') {
+            badge = `<span class="badge badge-work">Work</span>`;
+            const mins = calcShiftMinutes(item.inTime, item.outTime);
+            const reg = Math.min(mins, stdMins);
+            const ot = Math.max(0, mins - stdMins);
+
+            sumWorkMins += mins;
+            sumRegMins += reg;
+            sumOtMins += ot;
+
+            rowPay = (reg / 60) * hourlyRate + (ot / 60) * otRate;
+            durText = formatMins(mins);
+            regText = formatMins(reg);
+            otText = ot > 0 ? `<span class="ot-text">+${formatMins(ot)}</span>` : '0h 00m';
+          } else if (item.type === 'paid_leave') {
+            badge = `<span class="badge badge-paid">Paid Leave</span>`;
+            paidLeaves++;
+            rowPay = settings.dailyRate;
+          } else {
+            badge = `<span class="badge badge-unpaid">Unpaid Leave</span>`;
+            unpaidLeaves++;
+            rowPay = 0;
+          }
+
+          totalPay += rowPay;
+
+          return `
+            <tr>
+              <td>${item.date}</td>
+              <td>${badge}</td>
+              <td>${format12Hour(item.inTime)}</td>
+              <td>${format12Hour(item.outTime)}</td>
+              <td><strong>${durText}</strong></td>
+              <td>${regText}</td>
+              <td>${otText}</td>
+              <td><strong>₹${rowPay.toFixed(2)}</strong></td>
+              <td class="no-print"><button class="btn-danger" onclick="deleteEntry(${item.id})">Delete</button></td>
+            </tr>
+          `;
+        }).join('');
+
+        tfoot.innerHTML = `
+          <tr>
+            <td colspan="4">TOTAL (${entries.length} Entries)</td>
+            <td>${formatMins(sumWorkMins)}</td>
+            <td>${formatMins(sumRegMins)}</td>
+            <td>${formatMins(sumOtMins)}</td>
+            <td>₹${totalPay.toFixed(2)}</td>
+            <td class="no-print"></td>
+          </tr>
+        `;
+      }
+
+      document.getElementById('totalHours').textContent = formatMins(sumWorkMins);
+      document.getElementById('totalOT').textContent = formatMins(sumOtMins);
+      document.getElementById('leaveCount').textContent = `${paidLeaves} / ${unpaidLeaves}`;
+      document.getElementById('totalSalary').textContent = `₹${totalPay.toFixed(2)}`;
+
+      const regPay = (sumRegMins / 60) * hourlyRate;
+      const otPay = (sumOtMins / 60) * otRate;
+      const leavePay = paidLeaves * settings.dailyRate;
+
+      document.getElementById('printGeneratedDate').textContent =
+        `Generated on: ${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`;
+
+      document.getElementById('printRatesSummary').innerHTML = `
+        <strong>Daily Shift Rate:</strong> ₹${settings.dailyRate.toFixed(2)} / ${settings.stdHours} hrs<br/>
+        <strong>Regular Hourly Rate:</strong> ₹${hourlyRate.toFixed(2)}/hr | <strong>OT (${settings.otMult}x):</strong> ₹${otRate.toFixed(2)}/hr
+      `;
+
+      document.getElementById('printBreakdown').innerHTML = `
+        <h3>Salary Calculation Breakdown</h3>
+        <div class="print-breakdown-row">
+          <span>Regular Hours Worked (${formatMins(sumRegMins)} @ ₹${hourlyRate.toFixed(2)}/hr)</span>
+          <span>₹${regPay.toFixed(2)}</span>
+        </div>
+        <div class="print-breakdown-row">
+          <span>Overtime Hours Worked (${formatMins(sumOtMins)} @ ₹${otRate.toFixed(2)}/hr [${settings.otMult}x])</span>
+          <span>₹${otPay.toFixed(2)}</span>
+        </div>
+        <div class="print-breakdown-row">
+          <span>Paid Leaves (${paidLeaves} days @ ₹${settings.dailyRate.toFixed(2)}/day)</span>
+          <span>₹${leavePay.toFixed(2)}</span>
+        </div>
+        <div class="print-breakdown-row">
+          <span>Unpaid Leaves (${unpaidLeaves} days @ ₹0.00/day)</span>
+          <span>₹0.00</span>
+        </div>
+        <div class="print-breakdown-row">
+          <span>NET PAYABLE SALARY</span>
+          <span>₹${totalPay.toFixed(2)}</span>
+        </div>
+      `;
+    }
+
+    function exportPDF() {
+      if (entries.length === 0) {
+        alert('No entries recorded yet. Add entries or click "Load Days 2–32 Log" first.');
+        return;
+      }
+      render();
+      window.print();
+    }
+
+    function exportCSV() {
+      if (entries.length === 0) return alert('No entries to export.');
+      const hourlyRate = settings.dailyRate / settings.stdHours;
+      const otRate = hourlyRate * settings.otMult;
+      const stdMins = settings.stdHours * 60;
+
+      let csv = 'Date,Type,IN Time,OUT Time,Total Minutes,Regular Minutes,OT Minutes,Pay (INR)
+';
+      entries.forEach(item => {
+        if (item.type === 'work') {
+          const mins = calcShiftMinutes(item.inTime, item.outTime);
+          const reg = Math.min(mins, stdMins);
+          const ot = Math.max(0, mins - stdMins);
+          const pay = ((reg / 60) * hourlyRate + (ot / 60) * otRate).toFixed(2);
+          csv += `"${item.date}",Work,${item.inTime},${item.outTime},${mins},${reg},${ot},${pay}
+`;
+        } else if (item.type === 'paid_leave') {
+          csv += `"${item.date}",Paid Leave,,,0,0,0,${settings.dailyRate.toFixed(2)}
+`;
+        } else {
+          csv += `"${item.date}",Unpaid Leave,,,0,0,0,0.00
+`;
+        }
+      });
+
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `shift-log-${getTodayLocalDate()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    if (activeShift) {
+      startTicker();
+    } else {
+      updateStopwatchUI();
+    }
+    render();
+  </script>
+</body>
+</html>
